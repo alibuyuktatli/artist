@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artist Cloud</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">ARTIST / RECIPE LIBRARY</span><h1>Craft Cloud</h1></div>
+    <div class="status" id="status" role="status">Enter your access token to connect.</div>
+  </header>
+  <main>
+    <section class="auth" id="auth">
+      <label for="token">Access token</label>
+      <div class="auth-row"><input id="token" type="password" autocomplete="off" placeholder="Your server token"><button id="connect">Connect</button></div>
+      <p>The token stays in this browser tab's memory.</p>
+    </section>
+    <div id="workspace" hidden>
+      <div class="toolbar">
+        <div><span class="eyebrow">YOUR RECIPES</span><h2>Recipe library <span id="revision"></span></h2></div>
+        <div class="actions">
+          <button id="import" class="secondary">Import JSON</button>
+          <button id="export" class="secondary">Export JSON</button>
+          <button id="reload" class="secondary">Reload</button>
+          <button id="save">Save to cloud</button>
+          <input id="file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="layout">
+        <aside>
+          <div class="list-top"><label for="search">Recipes</label><button id="new" class="small">+ New</button></div>
+          <input id="search" type="search" placeholder="Search name or item ID">
+          <label class="check-label"><input id="regex" type="checkbox"> Regex search (case-insensitive)</label>
+          <p id="search-error" class="search-error" role="alert" hidden></p>
+          <p id="list-summary" class="list-summary" role="status"></p>
+          <div class="bulk-actions">
+            <button id="select-visible" class="small" type="button">Select visible</button>
+            <button id="clear-selection" class="small" type="button">Clear selection</button>
+            <button id="delete-selected" class="danger small" type="button" disabled>Delete selected (0)</button>
+          </div>
+          <p class="list-summary">Selections remain when filtering. Deletions stay in the draft until saved.</p>
+          <div id="list" class="list"></div>
+        </aside>
+        <section class="editor">
+          <div id="empty" class="empty">Select a recipe or create a new one.</div>
+          <form id="form" hidden>
+            <div class="editor-title"><div><span class="eyebrow">RECIPE EDITOR</span><h2 id="editor-title">New recipe</h2></div><button id="delete" type="button" class="danger">Delete</button></div>
+            <div class="fields">
+              <label>Output item ID / hash<input id="hash" required maxlength="512" placeholder="minecraft:stick"></label>
+              <label>Display name<input id="name" maxlength="512" placeholder="Stick"></label>
+              <label>Output count<input id="count" type="number" min="1" step="1" required value="1"></label>
+            </div>
+            <div class="section-title"><h3>Crafting grid</h3><span>Item ID, optionally followed by display name</span></div>
+            <div id="grid" class="grid"></div>
+            <div class="footer"><p>Changes are a local draft until saved to cloud.</p><button type="submit">Apply to draft</button></div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

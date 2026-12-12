@@ -1,0 +1,6 @@
+/.artist.d
+/artist.lua
+/cloud/data/
+/cloud/.env
+/_site/*
+!/_site/custom.css
