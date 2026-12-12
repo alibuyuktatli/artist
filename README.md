@@ -109,6 +109,131 @@ Web saves replace the library with the draft so that intentional deletions are a
 The installer fetches its manifest from the published repository, so local changes must be published before they
 are available through the installation command above. This application does not provide hosting or HTTPS itself.
 
+## Pocket terminal and Inventory Manager
+
+An optional pocket terminal can search storage, request crafts, receive items directly into your player inventory
+and send selected player inventory stacks back to storage. It uses the existing storage transfer methods and craft
+queue; it does not create a second storage network. Remote access is **disabled by default**.
+
+### Hardware and main computer setup
+
+1. Use Advanced Peripherals' **Inventory Manager** with a **Memory Card bound to your player**.
+   Attach the manager and a dedicated transfer chest to Artist's **wired modem network**.
+   Connect a **wireless modem** to the main computer/turtle. For a **double chest**, place the manager directly
+   beside it and configure `direction`: Advanced Peripherals 0.8's named access can see only one chest half,
+   unlike ComputerCraft's combined slot list. Directional access uses the combined inventory.
+   With the legacy API, the chest must also be physically beside the manager.
+   Keep the turtle connected through one wired modem with its peripheral enabled; the wireless modem is used
+   only for pocket communication and does not replace the wired inventory network.
+2. Do not connect pipes or hoppers to the transfer chest or use it for any other purpose. It must not be a pickup,
+   dropoff, output or smelting chest. Artist excludes this chest and the manager from storage indexing.
+   Empty it before initial setup.
+3. On the main computer, run `id` in the shell to obtain its ID. Generate a separate private remote token of at least
+   32 characters (for example using the random-token command in the cloud section).
+4. Start the updated Artist once to generate settings, stop it, and fill the `remote` group in
+   `.artist.d/config.lua`, using your actual peripheral names:
+
+   ```lua
+   remote = {
+     enabled = true,
+     modem = "left",
+     manager = "inventory_manager_0",
+     buffer = "minecraft:chest_3",
+     direction = "up",
+     token = "your-private-remote-token",
+   },
+   ```
+
+   `modem` is the main computer's wireless modem side/name. `buffer` is the chest's wired network name.
+   The API is detected from the manager's methods before any transfer. `direction` describes the chest relative
+   to the **Inventory Manager**, not the computer; `up` means above. On 0.8 this selects `@up` (or the specified
+   direction) for both import and export. An empty or omitted direction uses the wired name on 0.8, suitable
+   for a non-adjacent single chest; on the legacy API it defaults to `up`.
+   The pocket keeps player slot labels 0-35 on both APIs; the bridge converts 0.8's one-based slots.
+   There is no configured owner check or pocket ID allowlist: any pocket with the shared token can connect.
+   All pockets operate on the player bound to the manager's Memory Card, not necessarily the pocket's holder.
+   Use `peripherals` in the shell to inspect peripheral names. Restart Artist after editing settings.
+   Inventory Manager item transfers must be enabled in Advanced Peripherals' server configuration.
+
+### Pocket setup and controls
+
+Use a Pocket Computer with a **wireless modem upgrade** (an Advanced Pocket Computer also supports mouse input).
+Once these changes are published to the repository, install on the pocket with:
+
+```
+wget run https://raw.githubusercontent.com/alibuyuktatli/artist/HEAD/pocket-installer.lua
+```
+
+Run `artist-pocket`. On first start, enter the **main computer ID** and the same remote token. Settings are stored
+privately in `.artist-pocket.lua`; delete or edit that file if the server ID or token changes. The pocket installer
+is separate from the main Artist installer and does not install a local storage server.
+For an unpublished local installation, put `src/pocket.lua`, `src/artist/remote/client.lua`,
+`src/artist/remote/crypto.lua` and `src/artist/lib/serialise.lua` under
+`.artist-pocket/src/` on the pocket, preserving their relative paths. Open the pocket's `lua` interpreter and run:
+
+```lua
+package.path = ".artist-pocket/src/?.lua;" .. package.path
+dofile(".artist-pocket/src/pocket.lua")
+```
+
+- **Storage** lists stocked and craftable items, with output-name/ID search and pages of 40 items.
+- **Inventory** lists your ordinary player inventory slots; armor and offhand are deliberately excluded.
+- The pocket uses the main interface's cyan/grey tabs, grey item list and white inline search input.
+  Click the search field or press **F** to edit; typing is debounced by 0.3 seconds. Up/Down leaves the input
+  and navigates the refreshed results; Enter opens the selected item's transfer prompt after refreshing the search.
+  Escape or Tab leaves the input without transferring. Storage searches name/ID on the server;
+  Inventory searches the player's name/ID locally.
+  Each tab remembers its own search.
+- The visible inventory refreshes every **5 seconds** and immediately after take, store or craft requests,
+  including successful retries. Refresh preserves the selected item and transfer feedback. Network requests
+  run separately from input so the search stays responsive. Automatic refresh never retries an unknown transfer;
+  use **Retry** to resolve it first.
+- Click a row or use **Up/Down** to select it. **Enter** / **Take** / **Store** asks for an amount (1-4096).
+- **Tab** switches views; **F** opens search, **R** refreshes. Up/Down or mouse scrolling past a page's
+  last/first item automatically selects the next page's first/previous page's last item.
+  **PgUp/PgDown** can still change storage pages directly. The footer shows only the page; total item count
+  and redundant view labels are omitted. Action buttons use grey backgrounds.
+- **C** / **Craft** submits the selected craftable output to the existing queue. A crafting turtle is required;
+  acceptance means queued, not completed. Control jobs from the main computer's Craft tab.
+- **I** / **Info** shows the full status and selected item ID, useful when messages do not fit on the pocket screen.
+  **Q** exits. Empty quantity input cancels.
+
+Transfers are serialized through the dedicated chest. If your inventory is full or stock is insufficient, the
+actual moved quantity is reported and remaining items are returned to storage.
+Zero-item transfers are reported as failures, distinguishing storage-to-buffer problems from Inventory Manager
+delivery problems. In the latter case, check space in the Memory Card-bound player's inventory and the binding.
+If storage cannot accept them, items remain in the chest and an error is reported: keep the chest accessible
+and resolve the problem.
+The next transfer tries to empty leftover chest contents first. Player slot identity is checked before deposit;
+if it changed, refresh instead of transferring a different stack.
+
+Timed-out requests are retried with the **same request ID**, not issued as new transfers. While the result is
+unknown, use **Retry**; new actions are blocked. Completed requests are cached, and older IDs are rejected rather
+than executed again. After a main-server restart, old-session requests are rejected: inspect your inventory and
+chest, then **Refresh** to reconnect and reload the list. Do not restart the pocket or submit another
+transfer blindly when the result is unknown.
+
+Both the main computer and manager's chunks must stay loaded, and the player must be online. Wireless modem range
+and dimension restrictions still apply; this does not guarantee cross-dimensional access.
+
+### Remote encryption
+
+Both endpoints use `artist.remote.v2`: requests and replies are encrypted with ChaCha20 and authenticated
+with HMAC-SHA256 using separately derived keys. The shared token stays in the local configuration and is
+never sent. Authentication binds the sender, recipient, direction, nonce and ciphertext; the existing
+session/request cache still prevents repeated transfers. Invalid or plaintext packets are discarded,
+never accepted as a compatibility fallback. Packets are limited to 64 KiB of serialized payload.
+
+Nonces are derived with a separate HMAC key from the message and routing rather than `math.random`.
+Encryption is deterministic: identical messages have identical ciphertext, so repeated traffic is recognizable.
+Computer IDs, packet sizes and timing remain visible. This small Lua implementation has reference-vector
+tests but has not been independently audited; it cannot prevent radio flooding or protect keys from someone
+with physical access to the computers. Keep both configuration files private.
+
+Update **both** the main computer and pocket, including the new crypto module (and serialization module on
+the pocket), then restart them. Older plaintext clients cannot connect. Replace the previously transmitted
+remote token with a new random token of at least 32 characters on both endpoints; do not reuse the cloud token.
+
 ## Configuration
 Artist writes a (documented) config option to `.artist.d/config.lua`, which can be used to change some of Artist's
 behaviour.

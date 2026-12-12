@@ -245,6 +245,12 @@ return function(context, extract_items)
     table.insert(notifier._notes, { text = text, ts = os.clock() })
     if notifier.mark_dirty then notifier:mark_dirty() end
   end)
+  context.mediator:subscribe("remote.error", function(info)
+    local text = "Remote error"
+    if info and info.error then text = text .. ": " .. tostring(info.error) end
+    table.insert(notifier._notes, { text = text, ts = os.clock() })
+    if notifier.mark_dirty then notifier:mark_dirty() end
+  end)
 
   context:spawn(function()
     while true do

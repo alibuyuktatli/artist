@@ -6,9 +6,13 @@ local function get_name()
   for _, side in ipairs(redstone.getSides()) do
     if peripheral.getType(side) == "modem" then
       local wrapped = peripheral.wrap(side)
-      local name = wrapped.getNameLocal and wrapped.getNameLocal()
-      if this_turtle then error("Cannot find turtle name: multiple modems", 0) end
-      this_turtle = name
+      if not wrapped.isWireless() then
+        local name = wrapped.getNameLocal and wrapped.getNameLocal()
+        if name then
+          if this_turtle then error("Cannot find turtle name: multiple modems", 0) end
+          this_turtle = name
+        end
+      end
     end
   end
 

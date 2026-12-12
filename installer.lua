@@ -17,6 +17,8 @@ local files = {
   "artist/items/auto_stock.lua",
   "artist/items/cache.lua",
   "artist/items/cloud.lua",
+  "artist/items/remote.lua",
+  "artist/remote/crypto.lua",
   "artist/items/dropoff.lua",
   "artist/items/output.lua",
   "artist/items/furnaces.lua",

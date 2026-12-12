@@ -1,4 +1,7 @@
 /.artist.d
+/.artist-pocket/
+/.artist-pocket.lua
+/artist-pocket.lua
 /artist.lua
 /cloud/data/
 /cloud/.env

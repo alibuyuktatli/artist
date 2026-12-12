@@ -24,6 +24,7 @@ return function()
   else
     context:require "artist.gui.interface.pickup_chest"
   end
+  context:require "artist.items.remote"
 
   return context
 end
