@@ -54,7 +54,19 @@ for i, path in ipairs(files) do
   end
 end
 
-parallel.waitForAll(table.unpack(tasks))
+local nextTask = 1
+local workers = {}
+for i = 1, math.min(4, #tasks) do
+  workers[i] = function()
+    while nextTask <= #tasks do
+      local task = tasks[nextTask]
+      nextTask = nextTask + 1
+      task()
+    end
+  end
+end
+
+parallel.waitForAll(table.unpack(workers))
 
 io.open("artist.lua", "w"):write('shell.run(".artist.d/src/launch.lua")'):close()
 
